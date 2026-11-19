@@ -160,7 +160,7 @@ CREATE TABLE TicketScans (
     CONSTRAINT FK_Scan_Bus FOREIGN KEY (bus_id) REFERENCES Buses(bus_id)
 );
 GO
-
+79
 -- =========================================================================
 -- ส่วนที่ 4: ระบบการเงินและโปรโมชั่น (Payment & Promotion Module)
 -- =========================================================================
