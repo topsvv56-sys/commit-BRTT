@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_application_brt_bub/pages/bus/station_select_page.dart';
@@ -42,6 +43,7 @@ class _BusPageState extends State<BusPage> {
 
   // PageView Controller สำหรับ Banner Carousel
   late final PageController _bannerController;
+  Timer? _bannerTimer;
   int _currentBannerIndex = 0;
 
   // รายการ Banner ข้อมูล
@@ -76,10 +78,27 @@ class _BusPageState extends State<BusPage> {
   void initState() {
     super.initState();
     _bannerController = PageController(initialPage: 0, viewportFraction: 0.88);
+    _startBannerAutoPlay();
+  }
+
+  void _startBannerAutoPlay() {
+    _bannerTimer?.cancel();
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_bannerController.hasClients || _banners.length <= 1) {
+        return;
+      }
+      final nextPage = (_currentBannerIndex + 1) % _banners.length;
+      _bannerController.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
     _bannerController.dispose();
     super.dispose();
   }
@@ -331,6 +350,7 @@ class _BusPageState extends State<BusPage> {
                         itemCount: _banners.length,
                         onPageChanged: (index) {
                           setState(() => _currentBannerIndex = index);
+                          _startBannerAutoPlay();
                         },
                         itemBuilder: (context, index) {
                           final banner = _banners[index];
