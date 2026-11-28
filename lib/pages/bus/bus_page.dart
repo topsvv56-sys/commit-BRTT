@@ -6,6 +6,7 @@ import 'package:flutter_application_brt_bub/pages/bus/ticket_success_page.dart';
 import 'package:flutter_application_brt_bub/pages/bus/bus_api_page.dart';
 import 'package:flutter_application_brt_bub/localization/app_language.dart';
 import 'package:flutter_application_brt_bub/config/app_colors.dart';
+import 'package:flutter_application_brt_bub/widgets/app_drawer.dart';
 
 class BusPage extends StatefulWidget {
   final int total;
@@ -16,6 +17,7 @@ class BusPage extends StatefulWidget {
 }
 
 class _BusPageState extends State<BusPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int qty = 1;
   final int basePrice = 7000;
   int discount = 0;
@@ -31,10 +33,7 @@ class _BusPageState extends State<BusPage> {
   void _navigateToPage(Widget page) {
     if (_isNavigating) return;
     _isNavigating = true;
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => page),
-    ).then((_) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page)).then((_) {
       if (mounted) {
         setState(() => _isNavigating = false);
       }
@@ -184,7 +183,10 @@ class _BusPageState extends State<BusPage> {
             children: [
               Text(
                 tr('enter_promo_hint'),
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -248,6 +250,8 @@ class _BusPageState extends State<BusPage> {
       valueListenable: appLanguageNotifier,
       builder: (context, currentLang, _) {
         return Scaffold(
+          key: _scaffoldKey,
+          drawer: const AppDrawer(activeItem: AppDrawerItem.home),
           backgroundColor: AppColors.primary,
           body: SafeArea(
             bottom: false,
@@ -255,9 +259,22 @@ class _BusPageState extends State<BusPage> {
               children: [
                 // ================= 1. TOP APP BAR =================
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 10,
+                  ),
                   child: Row(
                     children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.menu_rounded,
+                          color: AppColors.white,
+                          size: 28,
+                        ),
+                        onPressed: () =>
+                            _scaffoldKey.currentState?.openDrawer(),
+                      ),
+                      const SizedBox(width: 4),
                       Text(
                         tr('bus_ticket_title'),
                         style: const TextStyle(
@@ -267,539 +284,547 @@ class _BusPageState extends State<BusPage> {
                           letterSpacing: 0.5,
                         ),
                       ),
-                  const Spacer(),
-                  // ປຸ່ມ Notification (ກະດິ່ງ)
-                  IconButton(
-                    tooltip: tr('notifications_title'),
-                    icon: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Icon(
-                          Icons.notifications,
-                          color: AppColors.white,
-                          size: 26,
-                        ),
-                        Positioned(
-                          right: -1,
-                          top: -1,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: AppColors.warningBadge,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
+                      const Spacer(),
+                      // ປຸ່ມ Notification (ກະດິ່ງ)
+                      IconButton(
+                        tooltip: tr('notifications_title'),
+                        icon: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            const Icon(
+                              Icons.notifications,
+                              color: AppColors.white,
+                              size: 26,
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    onPressed: _showNotificationSheet,
-                  ),
-                ],
-              ),
-            ),
-
-            // ================= 2. HERO BANNER CAROUSEL =================
-            SizedBox(
-              height: 195,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  PageView.builder(
-                    controller: _bannerController,
-                    itemCount: _banners.length,
-                    onPageChanged: (index) {
-                      setState(() => _currentBannerIndex = index);
-                    },
-                    itemBuilder: (context, index) {
-                      final banner = _banners[index];
-                      return AnimatedScale(
-                        duration: const Duration(milliseconds: 250),
-                        scale: _currentBannerIndex == index ? 1.0 : 0.94,
-                        child: _buildBannerCard(banner),
-                      );
-                    },
-                  ),
-
-                  // ປຸ່ມເລື່ອນຊ້າຍ
-                  Positioned(
-                    left: 6,
-                    child: _buildArrowButton(
-                      icon: Icons.chevron_left,
-                      onTap: () {
-                        if (_currentBannerIndex > 0) {
-                          _bannerController.previousPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      },
-                    ),
-                  ),
-
-                  // ປຸ່ມເລື່ອນຂວາ
-                  Positioned(
-                    right: 6,
-                    child: _buildArrowButton(
-                      icon: Icons.chevron_right,
-                      onTap: () {
-                        if (_currentBannerIndex < _banners.length - 1) {
-                          _bannerController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Indicator Dots (ຈຸດເລື່ອນ)
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_banners.length, (i) {
-                  final isActive = _currentBannerIndex == i;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: isActive ? 18 : 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? AppColors.white
-                          : AppColors.white.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  );
-                }),
-              ),
-            ),
-
-            // ================= 3. WHITE CURVED CONTENT CARD =================
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.cardBgSubtle,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.black12,
-                      blurRadius: 10,
-                      offset: Offset(0, -3),
-                    ),
-                  ],
-                ),
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // --- ROW: PRICE & QUANTITY & REMAINING SEATS ---
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ຝັ່ງຊ້າຍ: ລາຄາ ແລະ ຈຳນວນບ່ອນນັ່ງວ່າງ
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  tr('price'),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textDark,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "7,000 ${tr('kip_per_person')}",
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-
-                                // Badge ສະແດງບ່ອນນັ່ງວ່າງ (Remaining seats: 14)
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.successAccent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      tr('remaining_seats'),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: AppColors.textDark,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // ຝັ່ງຂວາ: ກ່ອງສະແດງລາຄາລວມ ແລະ ປຸ່ມບວກລົບ
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              // ກ່ອງລາຄາລວມ (Cream Box)
-                              Container(
-                                width: 140,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                  horizontal: 12,
-                                ),
+                            Positioned(
+                              right: -1,
+                              top: -1,
+                              child: Container(
+                                width: 10,
+                                height: 10,
                                 decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: AppColors.warningBadge,
+                                  shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: AppColors.primaryBorder,
-                                    width: 1.2,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    "${_formatKip(totalAmount)} ${tr('kip')}",
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primaryDarkText,
-                                    ),
+                                    color: AppColors.primary,
+                                    width: 1.5,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 12),
-
-                              // ປຸ່ມບວກລົບ ຈຳນວນ (Dark Pill: + 1 -)
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: AppColors.textSlate,
-                                  borderRadius: BorderRadius.circular(24),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.black.withValues(
-                                        alpha: 0.15,
-                                      ),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    InkWell(
-                                      onTap: add,
-                                      borderRadius:
-                                          const BorderRadius.horizontal(
-                                            left: Radius.circular(24),
-                                          ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        child: Icon(
-                                          Icons.add,
-                                          color: AppColors.white,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                      child: Text(
-                                        "$qty",
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          color: AppColors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    InkWell(
-                                      onTap: remove,
-                                      borderRadius:
-                                          const BorderRadius.horizontal(
-                                            right: Radius.circular(24),
-                                          ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        child: Icon(
-                                          Icons.remove,
-                                          color: AppColors.white,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // ================= 4. MAIN ACTION BUTTON =================
-                      Container(
-                        width: double.infinity,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primaryLight],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.35),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
-                        child: ElevatedButton(
-                          onPressed: () => _navigateToPage(
-                            BRTpage(total: totalAmount, qty: qty),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.transparent,
-                            shadowColor: AppColors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                tr('select_station_btn'),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: AppColors.white,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: AppColors.white,
-                                size: 19,
-                              ),
-                            ],
-                          ),
-                        ),
+                        onPressed: _showNotificationSheet,
                       ),
-
-                      const SizedBox(height: 20),
-
-                      // ================= 5. QUICK INFO CARDS ROW =================
-                      Row(
-                        children: [
-                          // ກ່ອງທີ 1: Vientiane Bus Station
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => _navigateToPage(
-                                BUS(total: totalAmount),
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceWhite,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.border,
-                                    width: 1,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.shadowLight,
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.directions_bus_filled,
-                                      color: AppColors.textDark,
-                                      size: 24,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        tr('vientiane_bus_station'),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textDark,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          // ກ່ອງທີ 2: % (Promo Code)
-                          Expanded(
-                            child: InkWell(
-                              onTap: _showPromoDialog,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.primaryBorder,
-                                    width: 1.2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.shadowLight,
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        '%',
-                                        style: TextStyle(
-                                          color: AppColors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        appliedPromoCode.isEmpty
-                                            ? '(${tr('promo_code')})'
-                                            : appliedPromoCode,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: appliedPromoCode.isEmpty
-                                              ? AppColors.textDark
-                                              : AppColors.primary,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
                     ],
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
 
-      // ================= 6. BOTTOM NAVIGATION BAR =================
-      bottomNavigationBar: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.12),
-              blurRadius: 6,
-              offset: const Offset(0, -2),
+                // ================= 2. HERO BANNER CAROUSEL =================
+                SizedBox(
+                  height: 195,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PageView.builder(
+                        controller: _bannerController,
+                        itemCount: _banners.length,
+                        onPageChanged: (index) {
+                          setState(() => _currentBannerIndex = index);
+                        },
+                        itemBuilder: (context, index) {
+                          final banner = _banners[index];
+                          return AnimatedScale(
+                            duration: const Duration(milliseconds: 250),
+                            scale: _currentBannerIndex == index ? 1.0 : 0.94,
+                            child: _buildBannerCard(banner),
+                          );
+                        },
+                      ),
+
+                      // ປຸ່ມເລື່ອນຊ້າຍ
+                      Positioned(
+                        left: 6,
+                        child: _buildArrowButton(
+                          icon: Icons.chevron_left,
+                          onTap: () {
+                            if (_currentBannerIndex > 0) {
+                              _bannerController.previousPage(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          },
+                        ),
+                      ),
+
+                      // ປຸ່ມເລື່ອນຂວາ
+                      Positioned(
+                        right: 6,
+                        child: _buildArrowButton(
+                          icon: Icons.chevron_right,
+                          onTap: () {
+                            if (_currentBannerIndex < _banners.length - 1) {
+                              _bannerController.nextPage(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Indicator Dots (ຈຸດເລື່ອນ)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_banners.length, (i) {
+                      final isActive = _currentBannerIndex == i;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: isActive ? 18 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.white
+                              : AppColors.white.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+
+                // ================= 3. WHITE CURVED CONTENT CARD =================
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: AppColors.cardBgSubtle,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.black12,
+                          blurRadius: 10,
+                          offset: Offset(0, -3),
+                        ),
+                      ],
+                    ),
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // --- ROW: PRICE & QUANTITY & REMAINING SEATS ---
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // ຝັ່ງຊ້າຍ: ລາຄາ ແລະ ຈຳນວນບ່ອນນັ່ງວ່າງ
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tr('price'),
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      "7,000 ${tr('kip_per_person')}",
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Badge ສະແດງບ່ອນນັ່ງວ່າງ (Remaining seats: 14)
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.successAccent,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          tr('remaining_seats'),
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.textDark,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // ຝັ່ງຂວາ: ກ່ອງສະແດງລາຄາລວມ ແລະ ປຸ່ມບວກລົບ
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  // ກ່ອງລາຄາລວມ (Cream Box)
+                                  Container(
+                                    width: 140,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primarySoft,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.primaryBorder,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        "${_formatKip(totalAmount)} ${tr('kip')}",
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primaryDarkText,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // ປຸ່ມບວກລົບ ຈຳນວນ (Dark Pill: + 1 -)
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.textSlate,
+                                      borderRadius: BorderRadius.circular(24),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.black.withValues(
+                                            alpha: 0.15,
+                                          ),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        InkWell(
+                                          onTap: add,
+                                          borderRadius:
+                                              const BorderRadius.horizontal(
+                                                left: Radius.circular(24),
+                                              ),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 6,
+                                            ),
+                                            child: Icon(
+                                              Icons.add,
+                                              color: AppColors.white,
+                                              size: 18,
+                                            ),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          child: Text(
+                                            "$qty",
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              color: AppColors.white,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        InkWell(
+                                          onTap: remove,
+                                          borderRadius:
+                                              const BorderRadius.horizontal(
+                                                right: Radius.circular(24),
+                                              ),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 6,
+                                            ),
+                                            child: Icon(
+                                              Icons.remove,
+                                              color: AppColors.white,
+                                              size: 18,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 24),
+
+                          // ================= 4. MAIN ACTION BUTTON =================
+                          Container(
+                            width: double.infinity,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: const LinearGradient(
+                                colors: [
+                                  AppColors.primary,
+                                  AppColors.primaryLight,
+                                ],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: () => _navigateToPage(
+                                BRTpage(total: totalAmount, qty: qty),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.transparent,
+                                shadowColor: AppColors.transparent,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    tr('select_station_btn'),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      color: AppColors.white,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: AppColors.white,
+                                    size: 19,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // ================= 5. QUICK INFO CARDS ROW =================
+                          Row(
+                            children: [
+                              // ກ່ອງທີ 1: Vientiane Bus Station
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () =>
+                                      _navigateToPage(BUS(total: totalAmount)),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceWhite,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                        width: 1,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.shadowLight,
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.directions_bus_filled,
+                                          color: AppColors.textDark,
+                                          size: 24,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            tr('vientiane_bus_station'),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textDark,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              // ກ່ອງທີ 2: % (Promo Code)
+                              Expanded(
+                                child: InkWell(
+                                  onTap: _showPromoDialog,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primarySoft,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.primaryBorder,
+                                        width: 1.2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.shadowLight,
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            '%',
+                                            style: TextStyle(
+                                              color: AppColors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            appliedPromoCode.isEmpty
+                                                ? '(${tr('promo_code')})'
+                                                : appliedPromoCode,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: appliedPromoCode.isEmpty
+                                                  ? AppColors.textDark
+                                                  : AppColors.primary,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 10),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            // Home (Active)
-            _buildNavItem(
-              icon: Icons.home,
-              label: tr('home_nav'),
-              isActive: true,
-              onTap: () {},
+          ),
+
+          // ================= 6. BOTTOM NAVIGATION BAR =================
+          bottomNavigationBar: Container(
+            height: 64,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.black.withValues(alpha: 0.12),
+                  blurRadius: 6,
+                  offset: const Offset(0, -2),
+                ),
+              ],
             ),
-            // Book (+)
-            _buildNavItem(
-              icon: Icons.add,
-              label: tr('booking_nav'),
-              isActive: false,
-              onTap: () => _navigateToPage(
-                SuccessPage(total: totalAmount, qty: qty),
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                // Home (Active)
+                _buildNavItem(
+                  icon: Icons.home,
+                  label: tr('home_nav'),
+                  isActive: true,
+                  onTap: () {},
+                ),
+                // Book (+)
+                _buildNavItem(
+                  icon: Icons.add,
+                  label: tr('booking_nav'),
+                  isActive: false,
+                  onTap: () => _navigateToPage(
+                    SuccessPage(total: totalAmount, qty: qty),
+                  ),
+                ),
+                // Profile
+                _buildNavItem(
+                  icon: Icons.person,
+                  label: tr('profile_nav'),
+                  isActive: false,
+                  onTap: () => _navigateToPage(const ProfilePage()),
+                ),
+              ],
             ),
-            // Profile
-            _buildNavItem(
-              icon: Icons.person,
-              label: tr('profile_nav'),
-              isActive: false,
-              onTap: () => _navigateToPage(const ProfilePage()),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
       },
     );
   }

@@ -12,6 +12,7 @@ import 'package:flutter_application_brt_bub/localization/app_language.dart';
 import 'package:flutter_application_brt_bub/config/app_colors.dart';
 import 'package:flutter_application_brt_bub/pages/bus/gate_scanner_page.dart';
 import 'package:flutter_application_brt_bub/pages/profile/privacy_policy_page.dart';
+import 'package:flutter_application_brt_bub/widgets/app_drawer.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -36,10 +37,12 @@ class _ProfilePageState extends State<ProfilePage> {
     final prefs = await SharedPreferences.getInstance();
     final authUser = FirebaseAuth.instance.currentUser;
 
-    final savedName = prefs.getString('user_profile_name') ??
+    final savedName =
+        prefs.getString('user_profile_name') ??
         authUser?.displayName ??
         'Hannalong Savayvanh';
-    final savedEmail = prefs.getString('user_profile_email') ??
+    final savedEmail =
+        prefs.getString('user_profile_email') ??
         authUser?.email ??
         'toppy20003@brtlaos.com';
     final savedImagePath = prefs.getString('user_profile_image_path');
@@ -68,13 +71,13 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: appLanguageNotifier,
       builder: (context, currentLang, _) {
         return Scaffold(
+          drawer: const AppDrawer(activeItem: AppDrawerItem.profile),
           backgroundColor: AppColors.bgWarmCream,
           appBar: AppBar(
             title: Text(
@@ -142,7 +145,9 @@ class _ProfilePageState extends State<ProfilePage> {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.black.withValues(alpha: 0.15),
+                                  color: AppColors.black.withValues(
+                                    alpha: 0.15,
+                                  ),
                                   blurRadius: 4,
                                   offset: const Offset(0, 2),
                                 ),
@@ -188,7 +193,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 OutlinedButton(
                   onPressed: _navigateToEditProfile,
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.primary, width: 1.5),
+                    side: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
